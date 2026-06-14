@@ -7,31 +7,56 @@ import (
 	"net/http"
 )
 
+// type pageData struct {
+// 	Title string
+// }
+
 func HomePage(w http.ResponseWriter, req *http.Request) {
-	if req.URL.Path != "/" {
-		http.Error(w, "page not found", http.StatusFound)
+	if req.URL.Path != "/home" {
+		http.Error(w, "route not found", http.StatusNotFound)
+		return
+	}
+	templ, err := template.ParseFiles("templates/index.html")
+	if err != nil {
+		http.Error(w, "template not found", http.StatusNotFound)
+		return
+	}
+	templ.Execute(w, nil)
+
+}
+
+func AsciiArtHandler(w http.ResponseWriter, r *http.Request) {
+	tml, err := template.ParseFiles("templates/index.html")
+	if err != nil {
+		http.Error(w, "page not found", http.StatusNotFound)
+		return
+	}
+	text := r.FormValue("text")
+	banner := r.FormValue("banner") 
+
+	loaded, err := LoadBanner(banner)
+	if err != nil {
+		http.Error(w, "error loading banner", http.StatusNotFound)
 		return
 	}
 
-	tmpl, err := template.ParseFiles("templates/index.html")
-	if err != nil {
-		http.Error(w, "route not found", http.StatusNotFound)
+	output := GenerateInput(text, loaded)
+
+	//w.Write([]byte{output})
+	data := map[string]string{
+		"Result": output,
 	}
-	tmpl.Execute(w, nil)
-}
 
-func AsciiArtHandler(w http.ResponseWriter, req *http.Request) {
-	fmt.Fprintln(w, "Ascii handler reached")
-	log.Printf("request recieved at %s", req.URL.Path)
+	tml.Execute(w, data)
 }
-
 func main() {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/", HomePage)
-
+	mux.HandleFunc("/home", HomePage)
 	mux.HandleFunc("/ascii-art", AsciiArtHandler)
+	fmt.Println("server running on port 8000")
 
-	fmt.Println("visit http://127.0.0:8000")
-
-	http.ListenAndServe(":8000", mux)
+	err := http.ListenAndServe(":8000", mux)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
